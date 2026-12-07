@@ -1,7 +1,7 @@
 require "base64"
 require "util"
 
-# rubocop:disable Layout/MultilineOperationIndentation, Layout/SpaceInsideParens, Style/InverseMethods
+# rubocop:disable Layout/ExtraSpacing, Layout/MultilineOperationIndentation, Layout/SpaceInsideParens, Style/InverseMethods
 def filter_matches?(repo_name, if_any_exist, if_all_exist, unless_any_exist, unless_all_exist)
   predicate = ->(path) { repo_contains_file? repo_name, path }
   (    if_any_exist.empty? ||      if_any_exist.any?(&predicate)) &&
@@ -9,7 +9,7 @@ def filter_matches?(repo_name, if_any_exist, if_all_exist, unless_any_exist, unl
   (unless_any_exist.empty? || !unless_any_exist.any?(&predicate)) &&
   (unless_all_exist.empty? || !unless_all_exist.all?(&predicate))
 end
-# rubocop:enable Layout/MultilineOperationIndentation, Layout/SpaceInsideParens, Style/InverseMethods
+# rubocop:enable Layout/ExtraSpacing, Layout/MultilineOperationIndentation, Layout/SpaceInsideParens, Style/InverseMethods
 
 def bulk_update_file(dry_run:, github_token:, file_path:, file_content:, branch:, pr_title:, pr_description:, if_any_exist:, if_all_exist:, unless_any_exist:, unless_all_exist:)
   Octokit.access_token = github_token
