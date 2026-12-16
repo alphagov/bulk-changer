@@ -3,12 +3,19 @@ require "open-uri"
 require "diffy"
 require "tempfile"
 
+def repo_name(app_name)
+  if app_name&.match?(/^[a-z0-9-]+$/)
+    "alphagov/#{app_name}"
+  else
+    puts "❌ repo name '#{app_name}' is not valid"
+    nil
+  end
+end
+
 def govuk_repos
   @govuk_repos ||= JSON.parse(
     URI.open("https://docs.publishing.service.gov.uk/repos.json").read,
-  ).map do |repo|
-    "alphagov/#{repo['app_name']}"
-  end
+  ).map { |repo| repo_name(repo["app_name"]) }.compact
 end
 
 def create_branch!(repo, branch_name)
@@ -76,8 +83,11 @@ rescue Octokit::NotFound
 end
 
 def list_files_in_repo(repo_name, branch: nil, recursive: false)
+  return [] if branch&.include?("..")
+
   branch_sha = if branch
-                 Octokit.ref(repo_name, "heads/#{branch}").object.sha
+                 safe_branch = branch.split("/").map { |seg| URI.encode_uri_component(seg) }.join("/")
+                 Octokit.ref(repo_name, "heads/#{safe_branch}").object.sha
                else
                  Octokit.ref(repo_name, "heads/#{Octokit.repository(repo_name).default_branch}").object.sha
                end
