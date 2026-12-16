@@ -148,4 +148,32 @@ RSpec.describe "#bulk_update_file" do
     expect { call }.to output("[1/1] alphagov/foo GitHub rate limit reached. bulk-changer will automatically resume at #{rate_limit_expires_at.strftime '%H:%M'} ❌ repo doesn't exist (or we don't have permission)\n").to_stdout
     expect(github_request_stub).to have_been_requested.times(2)
   end
+
+  it "skips repos with invalid names" do
+    expect(repo_name("good-app")).to eq("alphagov/good-app")
+
+    ["*", "repo?", "ok/../not-ok"].each do |test_name|
+      result = nil
+      expect { result = repo_name(test_name) }.to output(/is not valid/).to_stdout
+      expect(result).to be_nil
+    end
+  end
+
+  it "returns an empty array without calling GitHub when branch has path traversal" do
+    expect(list_files_in_repo("alphagov/my-repo", branch: "main/../../pulls")).to eq([])
+    expect(WebMock).not_to have_requested(:any, /api\.github\.com/)
+  end
+
+  it "URL-encodes special characters in branch names while keeping slashes" do
+    stub_github_repo("my-repo", feature_branches: ["feature/my%20branch%3F1"])
+
+    stub_request(:get, "https://api.github.com/repos/alphagov/my-repo/git/trees/123")
+      .to_return(
+        status: 200,
+        headers: { 'Content-Type': "application/json" },
+        body: { tree: [{ type: "blob", path: "README.md" }] }.to_json,
+      )
+
+    expect(list_files_in_repo("alphagov/my-repo", branch: "feature/my branch?1")).to eq(["README.md"])
+  end
 end
