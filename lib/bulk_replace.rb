@@ -68,7 +68,7 @@ def bulk_replace(github_token:, file_path:, old_content:, new_content:, global:,
             puts ""
             puts pr_description ||= commit_description
             puts "-------------------------------------------"
-            puts file
+            puts file.gsub(/[[:cntrl:]]/, "")
             puts diff(existing_file_content, new_file_content)
             puts "-------------------------------------------"
             proceed = auto_confirm
@@ -84,7 +84,7 @@ def bulk_replace(github_token:, file_path:, old_content:, new_content:, global:,
                 new_file_content = edited_content
 
                 puts "Updated changes:"
-                puts diff(existing_file_content, new_file_content)
+                puts diff(existing_file_content, new_file_content).gsub(/[[:cntrl:]]/, "")
               when "n", "no"
                 puts "Skipping changes for #{repo_name}"
                 break
